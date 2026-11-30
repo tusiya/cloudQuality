@@ -15,6 +15,9 @@ import visualizations as viz
 
 import variants.intuition as vi
 
+import importlib
+importlib.reload(viz)
+
 def show_options():
     base_data, options = vi.prepare_intuition()
     return base_data, options

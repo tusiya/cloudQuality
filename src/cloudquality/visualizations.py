@@ -1,8 +1,8 @@
-
 import re
 
 import pandas as pd
 import matplotlib.pyplot as plt
+from matplotlib.colors import LinearSegmentedColormap
 
 
 # ==================================================
@@ -20,6 +20,35 @@ def finish_plot(fig, show=True):
     plt.close(fig)
 
 
+def get_winter_colors(n):
+    """Return distinct colors progressing from green through blue to pink."""
+
+    palette = [
+        "#2D9B50",
+        "#55B86B",
+        "#36B6A0",
+        "#2496C5",
+        "#3155A4",
+        "#6855A5",
+        "#A45B9B",
+        "#D46A9B",
+        "#EF91B5",
+    ]
+
+    if n <= 0:
+        return []
+
+    cmap = LinearSegmentedColormap.from_list(
+        "green_blue_pink",
+        palette
+    )
+
+    return [
+        cmap(i / max(n - 1, 1))
+        for i in range(n)
+    ]
+
+
 def get_demographic_columns(survey):
     """Return columns that are not opinion/heuristic columns."""
 
@@ -33,14 +62,13 @@ def get_demographic_columns(survey):
 # SURVEY VISUALIZATIONS
 # ==================================================
 
-
 def plot_demographics(survey, show=True):
     """Display demographic distributions in two wide columns."""
 
     columns = get_demographic_columns(survey)
 
     if not columns:
-        print("No demographic columns found.")
+        print("Nie znaleziono kolumn demograficznych.")
         return
 
     n_columns = 2
@@ -59,17 +87,28 @@ def plot_demographics(survey, show=True):
         counts = survey[column].value_counts(dropna=False)
 
         if column == "Wiek":
-            counts.plot(kind="bar", ax=ax, width=0.7)
-            ax.set_xlabel("Age group")
+            counts.plot(
+                kind="bar",
+                ax=ax,
+                width=0.7,
+                color=get_winter_colors(len(counts))
+            )
+
+            ax.set_xlabel("Wiek")
             ax.tick_params(axis="x", rotation=0)
 
         else:
             labels = [
-                f"Category {i + 1}"
+                str(i + 1)
                 for i in range(len(counts))
             ]
 
-            bars = ax.bar(labels, counts.values, width=0.6)
+            bars = ax.bar(
+                labels,
+                counts.values,
+                width=0.6,
+                color=get_winter_colors(len(counts))
+            )
 
             legend_labels = [
                 f"{label}: {value}"
@@ -88,19 +127,19 @@ def plot_demographics(survey, show=True):
                 frameon=False
             )
 
-            ax.set_xlabel("Category")
+            ax.set_xlabel("")
+            ax.set_xticks([])
 
         ax.set_title(column, fontsize=12)
-        ax.set_ylabel("Respondents")
+        ax.set_ylabel("Liczba respondentów")
         ax.tick_params(axis="both", labelsize=9)
         ax.set_ylim(bottom=0)
 
     for ax in axes[len(columns):]:
         ax.set_visible(False)
 
-    fig.suptitle("Respondent demographic distribution", fontsize=15)
+    fig.suptitle("Rozkład kategorii respondentów", fontsize=15)
 
-    # Reserve room for legends without shrinking the plots horizontally
     fig.subplots_adjust(
         left=0.08,
         right=0.95,
@@ -122,41 +161,51 @@ def plot_opinion_statistics(opinions, show=True):
     numeric = opinions.select_dtypes(include="number")
 
     if numeric.empty:
-        print("No numeric opinion columns found.")
+        print("Nie znaleziono numerycznych kolumn z ocenami.")
         return
 
-    # Descriptive statistics
+    # Statystyki opisowe
     description = numeric.describe().T
-    description["median"] = numeric.median()
+    description["mediana"] = numeric.median()
 
-    print("\nOpinion statistics:")
+    print("\nStatystyki ocen:")
     display(description)
 
-    # Average scores
+    # Średnie oceny
     means = numeric.mean().sort_values()
 
     fig, ax = plt.subplots(figsize=(9, 5))
 
-    means.plot(kind="barh", ax=ax)
+    means.plot(
+        kind="barh",
+        ax=ax,
+        color=get_winter_colors(len(means))
+    )
 
-    ax.set_title("Average score per criterion")
-    ax.set_xlabel("Average score")
-    ax.set_ylabel("Criterion")
+    ax.set_title("Średnia ocena poszczególnych kryteriów")
+    ax.set_xlabel("Średnia ocena")
+    ax.set_ylabel("Kryterium")
 
     finish_plot(fig, show)
 
-    # Score distributions
+    # Rozkłady ocen
     fig, ax = plt.subplots(figsize=(10, 5))
 
-    numeric.boxplot(ax=ax)
+    boxplot = numeric.boxplot(ax=ax, patch_artist=True)
 
-    ax.set_title("Opinion score distributions")
-    ax.set_ylabel("Score")
+    for patch, color in zip(
+        boxplot.patches,
+        get_winter_colors(len(numeric.columns))
+    ):
+        patch.set_facecolor(color)
+
+    ax.set_title("Rozkład ocen poszczególnych kryteriów")
+    ax.set_ylabel("Ocena")
     ax.tick_params(axis="x", rotation=45)
 
     finish_plot(fig, show)
 
-    # Correlations
+    # Korelacje
     if numeric.shape[1] > 1:
         correlation = numeric.corr()
 
@@ -166,7 +215,7 @@ def plot_opinion_statistics(opinions, show=True):
             correlation,
             vmin=-1,
             vmax=1,
-            cmap="coolwarm"
+            cmap="winter"
         )
 
         ax.set_xticks(range(len(correlation.columns)))
@@ -177,13 +226,14 @@ def plot_opinion_statistics(opinions, show=True):
             rotation=90,
             fontsize=8
         )
+
         ax.set_yticklabels(
             correlation.columns,
             fontsize=8
         )
 
-        fig.colorbar(image, ax=ax, label="Correlation")
-        ax.set_title("Correlation between criteria")
+        fig.colorbar(image, ax=ax, label="Współczynnik korelacji")
+        ax.set_title("Korelacje między kryteriami")
 
         finish_plot(fig, show)
 
@@ -204,11 +254,15 @@ def plot_ahp_weights(weights, show=True):
 
         fig, ax = plt.subplots(figsize=(9, 4))
 
-        ax.barh(group["child_name"], group["weight"])
+        ax.barh(
+            group["child_name"],
+            group["weight"],
+            color=get_winter_colors(len(group))
+        )
 
-        ax.set_title(f"AHP weights: {parent}")
-        ax.set_xlabel("Weight")
-        ax.set_ylabel("Criterion")
+        ax.set_title(f"Wagi AHP: {parent}")
+        ax.set_xlabel("Waga")
+        ax.set_ylabel("Kryterium")
 
         finish_plot(fig, show)
 
@@ -216,8 +270,8 @@ def plot_ahp_weights(weights, show=True):
 def generate_demographic_visualizations(survey, show=True):
     """Display demographics of the selected respondents."""
 
-    print("\nGenerating respondent demographics...")
-    print(f"Selected respondents: {len(survey)}")
+    print("\nGenerowanie wizualizacji demograficznych...")
+    print(f"Liczba wybranych respondentów: {len(survey)}")
 
     for column in get_demographic_columns(survey):
         counts = survey[column].value_counts(dropna=False)
@@ -256,19 +310,39 @@ def calculate_model_differences(comparison):
 def plot_model_comparison(comparison, show=True):
     """Display comparison of model evaluation scenarios."""
 
+    comparison = comparison.rename(columns={
+        "System metrics + equal weights": "Analityczny",
+        "User surveys + AHP weights": "Intuicyjny",
+        "System metrics + AHP weights": "Łączony",
+    })
+
     fig, ax = plt.subplots(figsize=(11, 5))
+
+    comparison = comparison.rename(index={
+        "Model jakości": "Łączna ocena jakości"
+    })
 
     comparison.plot(
         kind="bar",
         ax=ax,
-        width=0.8
+        width=0.8,
+        color=get_winter_colors(len(comparison.columns))
     )
 
-    ax.set_title("Comparison of model evaluation scenarios")
-    ax.set_xlabel("Criterion")
-    ax.set_ylabel("Quality score")
+    # Wartości nad słupkami
+    for container in ax.containers:
+        ax.bar_label(
+            container,
+            fmt="%.2f",
+            padding=3,
+            fontsize=8
+        )
+
+    ax.set_title("Porównanie scenariuszy oceny modelu")
+    ax.set_xlabel("Kryterium")
+    ax.set_ylabel("Ocena jakości")
     ax.tick_params(axis="x", rotation=30)
-    ax.legend(title="Scenario", fontsize=8)
+    ax.legend(title="Model", fontsize=8)
 
     finish_plot(fig, show)
 
@@ -281,7 +355,7 @@ def plot_model_differences(differences, show=True):
     image = ax.imshow(
         differences,
         aspect="auto",
-        cmap="coolwarm"
+        cmap="winter"
     )
 
     ax.set_xticks(range(len(differences.columns)))
@@ -293,10 +367,11 @@ def plot_model_differences(differences, show=True):
         ha="right",
         fontsize=8
     )
+
     ax.set_yticklabels(differences.index)
 
-    fig.colorbar(image, ax=ax, label="Score difference")
-    ax.set_title("Differences between model scenarios")
+    fig.colorbar(image, ax=ax, label="Różnica ocen")
+    ax.set_title("Różnice między scenariuszami oceny modelu")
 
     finish_plot(fig, show)
 
@@ -310,11 +385,10 @@ def generate_model_comparison_visualizations(comparison, show=True):
     - columns = model scenarios
     """
 
-    # print("\nGenerating model comparison visualizations...")
-
     # differences = calculate_model_differences(comparison)
 
     plot_model_comparison(comparison, show)
+
     # plot_model_differences(differences, show)
 
     # return differences

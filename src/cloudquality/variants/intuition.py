@@ -203,7 +203,7 @@ def get_output_rows(survey):
     return rows
 
 
-def export_example_version(survey):
+def export_weights(survey):
     rows = []
 
     for parent, children in st.OUTPUT_HIERARCHY.items():
@@ -235,7 +235,7 @@ def export_example_version(survey):
     print(f"Exported {len(output)} hierarchy relationships.")
 
 
-# def export_example_version_p(survey):
+# def export_weights_p(survey):
 #     rows = []
 
 #     # Root criteria
@@ -341,33 +341,11 @@ def export_user_surveys(survey):
 def prepare_intuition():
     survey = read_survey()
     survey = data_cleaning(survey)
-
     options = choose_category(survey)
-
     return survey, options
 
-
 def intuition(survey, options, selections=None):
-    survey = filter_survey_by_categories(
-        survey,
-        options,
-        selections
-    )
-
+    survey = filter_survey_by_categories(survey, options, selections)
     export_user_surveys(survey)
-    export_example_version(survey)
-
+    export_weights(survey)
     return survey
-
-# def intuition_interactive():
-#     survey = read_survey()
-#     survey = data_cleaning(survey)
-
-#     survey = filter_survey_by_categories(survey)
-
-#     # print(f"\nRespondents included: {len(survey)}")
-
-#     export_user_surveys(survey)
-#     export_example_version(survey)
-
-#     return survey
