@@ -48,7 +48,7 @@ def run_model():
 
     ahp_weights = load_weights_from_csv(WEIGHTS_FILE)
 
-    def complete_weights(element, supplied_weights):
+    def complete_weights(element, supplied_weights, equal_weights=False):
         result = {}
 
         if not isinstance(element, CompositeElement):
@@ -56,13 +56,32 @@ def run_model():
 
         provided = supplied_weights.get(element.name, {})
 
-        result[element.name] = {
-            child.name: float(provided.get(child.name, 1.0))
-            for child in element.subelements
-        }
+        if equal_weights:
+            result[element.name] = {
+                child.name: 1.0
+                for child in element.subelements
+            }
+        else:
+            missing = [
+                child.name
+                for child in element.subelements
+                if child.name not in provided
+            ]
+
+            if missing:
+                raise ValueError(
+                    f"Missing AHP weights for '{element.name}': {missing}"
+                )
+
+            result[element.name] = {
+                child.name: float(provided[child.name])
+                for child in element.subelements
+            }
 
         for child in element.subelements:
-            result.update(complete_weights(child, supplied_weights))
+            result.update(
+                complete_weights(child, supplied_weights, equal_weights)
+            )
 
         return result
 
@@ -111,7 +130,7 @@ def run_model():
 
     system_scores = transform_system_metrics(model)
 
-    equal_weights = complete_weights(model, {})
+    equal_weights = complete_weights(model, {}, equal_weights=True)
 
     scenario_1 = calculate(
         model,

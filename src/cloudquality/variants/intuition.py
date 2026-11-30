@@ -1,13 +1,25 @@
+
 import pandas as pd
 import re
-import structure as st    # plik zawierający kryteria oceny
+import structure as st
 import ahpy as a
+
 from statistics import geometric_mean
 
+
+# ============================================================
+# READ SURVEY
+# ============================================================
+
 def read_survey():
-    survey = pd.read_csv("resources/"+st.FILENAME+".csv")
+    survey = pd.read_csv("resources/" + st.FILENAME + ".csv")
     survey = st.change_survey_colnames(survey)
     return survey
+
+
+# ============================================================
+# DATA CLEANING
+# ============================================================
 
 def normalize_age_group(value):
     match = re.fullmatch(r"\s*(\d+)\s*-\s*(\d+)\s*", str(value))
@@ -18,18 +30,27 @@ def normalize_age_group(value):
 
     return value
 
+
 def data_cleaning(survey):
     for crit in st.data_removing_criteria:
         survey = survey[survey[crit[0]] != crit[1]]
 
     survey["Wiek"] = survey["Wiek"].apply(normalize_age_group)
-    
+
+    # These two questions are not part of the metrics model.
+    # W10 deliberately remains in the dataframe but is not used
+    # in any AHP comparison.
     survey = survey.drop(columns=[
         "O12 Współistnienie z innymi usługami",
         "W3 Współistnienie z innymi usługami vs Zgodność formatów danych"
     ])
 
     return survey.reset_index(drop=True)
+
+
+# ============================================================
+# OPINION DATA
+# ============================================================
 
 def rename_opinion_columns(opinions):
     opinions = opinions.rename(columns=st.OPINION_COLUMN_NAMES)
@@ -39,37 +60,31 @@ def rename_opinion_columns(opinions):
 
     return opinions[st.MODEL_COLUMN_ORDER]
 
-# def choose_category_interactive(survey):
-#     print("\n\nABY WYBRAĆ KATEGORIE UŻYTKOWNIKÓW, PODAJ NUMERY IM ODPOWIADAJĄCE:")
 
-#     cols = [
-#         c for c in survey.columns
-#         if not re.match(r"^[OW]\d", str(c))
-#     ]
+def get_opinions(survey):
+    opinion_columns = [
+        column for column in survey.columns
+        if column.startswith("O")
+    ]
 
-#     options = {}
-#     option_num = 1
+    return survey[opinion_columns].copy()
 
-#     for col in cols:
-#         counts = survey[col].value_counts()
-#         options[col] = {}
 
-#         for value in counts[counts > 4].index:
-#             options[col][option_num] = value
-#             option_num += 1
+def convert_opinions_to_numeric(opinions):
+    answer_mapping = {
+        "Bardzo źle": 1,
+        "Raczej źle": 2,
+        "Średnio / nie mam zdania": 3,
+        "Raczej dobrze": 4,
+        "Bardzo dobrze": 5
+    }
 
-#     for col, values in options.items():
-#         # print(f"\n{'─' * 50}")
-#         print(f"\n")
-#         print(col)
-#         print('─' * 50)
+    return opinions.replace(answer_mapping).fillna(3).astype(int)
 
-#         for option_id, value in values.items():
-#             print(f"{option_id:>3} │ {value}")
 
-#     print(f"\n\n")
-
-#     return options
+# ============================================================
+# CATEGORY FILTERING
+# ============================================================
 
 def choose_category(survey):
     print("\n\nDOSTĘPNE KATEGORIE UŻYTKOWNIKÓW:")
@@ -98,6 +113,7 @@ def choose_category(survey):
             print(f"{option_id:>3} │ {value}")
 
     return options
+
 
 def filter_survey_by_categories(survey, options, selections=None):
     if selections is None:
@@ -130,6 +146,11 @@ def filter_survey_by_categories(survey, options, selections=None):
 
     return survey.reset_index(drop=True)
 
+
+# ============================================================
+# AHP CALCULATIONS
+# ============================================================
+
 def convert_to_ahp(value):
     value = float(value)
 
@@ -139,42 +160,47 @@ def convert_to_ahp(value):
         return 1 + 4 * (value - 5) / 5
     else:
         return 1 / (1 + 4 * (5 - value) / 5)
-    
-def get_opinions(survey):
-    opinion_columns = [
-        column for column in survey.columns
-        if column.startswith("O")
-    ]
 
-    return survey[opinion_columns].copy()
 
-def convert_opinions_to_numeric(opinions):
-    answer_mapping = {
-        "Bardzo źle": 1,
-        "Raczej źle": 2,
-        "Średnio / nie mam zdania": 3,
-        "Raczej dobrze": 4,
-        "Bardzo dobrze": 5
-    }
-
-    return opinions.replace(answer_mapping).fillna(3).astype(int)
-
-# def rename_opinion_columns(opinions):
-#     return opinions.rename(columns=st.OPINION_COLUMN_NAMES)
-
-def aggregate_comparisons(survey, comparison_definitions):
+def aggregate_comparisons(survey, parent, comparison_definitions):
     comparisons = {}
 
     for column, first, second in comparison_definitions:
-        values = pd.to_numeric(survey[column], errors="coerce").dropna()
+        if column not in survey.columns:
+            raise ValueError(
+                f"Missing survey column '{column}' "
+                f"for AHP parent '{parent}'."
+            )
+
+        values = pd.to_numeric(
+            survey[column],
+            errors="coerce"
+        ).dropna()
+
         ratios = values.apply(convert_to_ahp)
+
+        if ratios.empty:
+            raise ValueError(
+                f"No valid responses found in '{column}' "
+                f"for AHP parent '{parent}'."
+            )
 
         comparisons[(first, second)] = geometric_mean(ratios)
 
+    # Add explicitly neutral comparisons where the questionnaire
+    # does not provide the required pairwise answers.
+    for first, second in st.NEUTRAL_COMPARISONS.get(parent, []):
+        comparisons[(first, second)] = st.NEUTRAL_COMPARISON_VALUE
+
     return comparisons
 
+
 def create_comparison(survey, parent, definitions):
-    comparisons = aggregate_comparisons(survey, definitions)
+    comparisons = aggregate_comparisons(
+        survey,
+        parent,
+        definitions
+    )
 
     return a.Compare(
         name=parent,
@@ -182,45 +208,73 @@ def create_comparison(survey, parent, definitions):
         precision=3
     )
 
+
+# ============================================================
+# WEIGHT RETRIEVAL
+# ============================================================
+
+def get_parent_weights(survey, parent, children):
+
+    # Explicitly assigned weights, e.g. Heurystyka 2 and 4.
+    if parent in st.FIXED_WEIGHTS:
+        weights = st.FIXED_WEIGHTS[parent]
+
+        if set(weights) != set(children):
+            raise ValueError(
+                f"Fixed weights for '{parent}' do not match "
+                f"its children in OUTPUT_HIERARCHY."
+            )
+
+        return weights
+
+    # A parent with one child does not require pairwise comparison.
+    if len(children) == 1:
+        return {children[0]: 1.0}
+
+    # Root-level comparisons.
+    if parent == "Model jakości":
+        definitions = st.root_comparisons
+
+    # All other multi-child parents.
+    else:
+        definitions = st.pairwise_comparisons.get(parent)
+
+    if definitions is None:
+        raise ValueError(
+            f"No AHP comparisons or fixed weights defined for '{parent}'."
+        )
+
+    comparison = create_comparison(
+        survey,
+        parent,
+        definitions
+    )
+
+    weights = dict(comparison.target_weights)
+
+    missing = set(children) - set(weights)
+
+    if missing:
+        raise ValueError(
+            f"AHP did not produce weights for {parent}: {sorted(missing)}"
+        )
+
+    return weights
+
+
+# ============================================================
+# EXPORT AHP WEIGHTS
+# ============================================================
+
 def get_output_rows(survey):
     rows = []
 
     for parent, children in st.OUTPUT_HIERARCHY.items():
-        if parent == "Model jakości":
-            definitions = st.root_comparisons
-        else:
-            definitions = st.pairwise_comparisons[parent]
-
-        comparison = create_comparison(survey, parent, definitions)
-
-        for child in children:
-            rows.append({
-                "parent_name": parent,
-                "child_name": child,
-                "weight": comparison.target_weights[child]
-            })
-
-    return rows
-
-
-def export_weights(survey):
-    rows = []
-
-    for parent, children in st.OUTPUT_HIERARCHY.items():
-
-        if len(children) == 1:
-            weights = {children[0]: 1.0}
-        else:
-            definitions = (
-                st.root_comparisons
-                if parent == "Model jakości"
-                else st.pairwise_comparisons[parent]
-            )
-
-            comparison = create_comparison(
-                survey, parent, definitions
-            )
-            weights = comparison.target_weights
+        weights = get_parent_weights(
+            survey,
+            parent,
+            children
+        )
 
         for child in children:
             rows.append({
@@ -229,107 +283,26 @@ def export_weights(survey):
                 "weight": weights[child]
             })
 
+    return rows
+
+
+def export_weights(survey):
+    rows = get_output_rows(survey)
+
     output = pd.DataFrame(rows)
-    output.to_csv("../../weights.csv", index=False, encoding="utf-8-sig")
+
+    output.to_csv(
+        "../../weights.csv",
+        index=False,
+        encoding="utf-8-sig"
+    )
 
     print(f"Exported {len(output)} hierarchy relationships.")
 
 
-# def export_weights_p(survey):
-#     rows = []
-
-#     # Root criteria
-#     root = create_comparison(survey, "Model jakości", st.root_comparisons)
-
-#     for child in st.criteria:
-#         name = "Satysfakcja" if child == "Satysfakcja użytkowników" else child
-#         rows.append({
-#             "parent_name": "Model jakości",
-#             "child_name": name,
-#             "weight": root.target_weights[child]
-#         })
-
-#     # Wydajność
-#     comparison = create_comparison(
-#         survey, "Wydajność", st.pairwise_comparisons["Wydajność"]
-#     )
-
-#     for child in st.subcriteria["Wydajność"]:
-#         rows.append({
-#             "parent_name": "Wydajność",
-#             "child_name": child,
-#             "weight": comparison.target_weights[child]
-#         })
-
-#     # Satysfakcja
-#     comparison = create_comparison(
-#         survey,
-#         "Satysfakcja użytkowników",
-#         st.pairwise_comparisons["Satysfakcja użytkowników"]
-#     )
-
-#     labels = {
-#         "Łatwość użycia": "Łatwość użycia",
-#         "Zrozumiałość obsługi": "Zrozumiałość",
-#         "Łatwość opanowania obsługi": "Łatwość opanowania usługi"
-#     }
-
-#     for child, label in labels.items():
-#         rows.append({
-#             "parent_name": "Satysfakcja",
-#             "child_name": label,
-#             "weight": comparison.target_weights[child]
-#         })
-
-#     rows.append({
-#         "parent_name": "Satysfakcja",
-#         "child_name": "Odporność na błędy użytkownika",
-#         "weight": None
-#     })
-
-#     # Wiarygodność
-#     comparison = create_comparison(
-#         survey, "Wiarygodność", st.pairwise_comparisons["Wiarygodność"]
-#     )
-
-#     rows.append({
-#         "parent_name": "Wiarygodność",
-#         "child_name": "Niezawodność",
-#         "weight": comparison.target_weights["Niezawodność"]
-#     })
-
-#     pd.DataFrame(rows).to_csv("../../weights.csv", index=False)
-
-
-# def export_survey_aligned_version(survey):
-#     rows = []
-
-#     hierarchy = {
-#         "Model jakości": st.criteria,
-#         "Wydajność": st.subcriteria["Wydajność"],
-#         "Satysfakcja": st.subcriteria["Satysfakcja użytkowników"],
-#         "Wiarygodność": st.subcriteria["Wiarygodność"]
-#     }
-
-#     for parent, children in hierarchy.items():
-#         definitions = (
-#             st.root_comparisons
-#             if parent == "Model jakości"
-#             else st.pairwise_comparisons[
-#                 "Satysfakcja użytkowników" if parent == "Satysfakcja" else parent
-#             ]
-#         )
-
-#         comparison = create_comparison(survey, parent, definitions)
-
-#         for child in children:
-#             rows.append({
-#                 "parent_name": parent,
-#                 "child_name": "Satysfakcja" if child == "Satysfakcja użytkowników" else child,
-#                 "weight": comparison.target_weights[child]
-#             })
-
-#     pd.DataFrame(rows).to_csv("../../weights_survey_aligned.csv", index=False)
+# ============================================================
+# EXPORT USER SCORES
+# ============================================================
 
 def export_user_surveys(survey):
     opinions = get_opinions(survey)
@@ -338,14 +311,27 @@ def export_user_surveys(survey):
 
     opinions.to_csv("../../user_surveys.csv", index=False)
 
+
+# ============================================================
+# MAIN WORKFLOW
+# ============================================================
+
 def prepare_intuition():
     survey = read_survey()
     survey = data_cleaning(survey)
     options = choose_category(survey)
+
     return survey, options
 
+
 def intuition(survey, options, selections=None):
-    survey = filter_survey_by_categories(survey, options, selections)
+    survey = filter_survey_by_categories(
+        survey,
+        options,
+        selections
+    )
+
     export_user_surveys(survey)
     export_weights(survey)
+
     return survey
