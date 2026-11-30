@@ -307,8 +307,46 @@ def calculate_model_differences(comparison):
     return pd.DataFrame(differences, index=comparison.index)
 
 
-def plot_model_comparison(comparison, show=True):
-    """Display comparison of model evaluation scenarios."""
+# def plot_model_comparison(comparison, show=True):
+#     """Display comparison of model evaluation scenarios."""
+
+#     comparison = comparison.rename(columns={
+#         "System metrics + equal weights": "Analityczny",
+#         "User surveys + AHP weights": "Intuicyjny",
+#         "System metrics + AHP weights": "Łączony",
+#     })
+
+#     fig, ax = plt.subplots(figsize=(11, 5))
+
+#     comparison = comparison.rename(index={
+#         "Model jakości": "Łączna ocena jakości"
+#     })
+
+#     comparison.plot(
+#         kind="bar",
+#         ax=ax,
+#         width=0.8,
+#         color=get_winter_colors(len(comparison.columns))
+#     )
+
+#     # Wartości nad słupkami
+#     for container in ax.containers:
+#         ax.bar_label(
+#             container,
+#             fmt="%.2f",
+#             padding=3,
+#             fontsize=8
+#         )
+
+#     ax.set_title("Porównanie scenariuszy oceny modelu")
+#     ax.set_xlabel("Kryterium")
+#     ax.set_ylabel("Ocena jakości")
+#     ax.tick_params(axis="x", rotation=30)
+#     ax.legend(title="Model", fontsize=8)
+
+#     finish_plot(fig, show)
+
+def plot_model_comparison(comparison, show=True, individual=True):
 
     comparison = comparison.rename(columns={
         "System metrics + equal weights": "Analityczny",
@@ -316,11 +354,12 @@ def plot_model_comparison(comparison, show=True):
         "System metrics + AHP weights": "Łączony",
     })
 
-    fig, ax = plt.subplots(figsize=(11, 5))
-
     comparison = comparison.rename(index={
         "Model jakości": "Łączna ocena jakości"
     })
+
+    # Overall comparison
+    fig, ax = plt.subplots(figsize=(11, 5))
 
     comparison.plot(
         kind="bar",
@@ -329,7 +368,6 @@ def plot_model_comparison(comparison, show=True):
         color=get_winter_colors(len(comparison.columns))
     )
 
-    # Wartości nad słupkami
     for container in ax.containers:
         ax.bar_label(
             container,
@@ -341,11 +379,40 @@ def plot_model_comparison(comparison, show=True):
     ax.set_title("Porównanie scenariuszy oceny modelu")
     ax.set_xlabel("Kryterium")
     ax.set_ylabel("Ocena jakości")
+    ax.set_ylim(0, 5)
     ax.tick_params(axis="x", rotation=30)
     ax.legend(title="Model", fontsize=8)
 
     finish_plot(fig, show)
 
+    # Individual model plots
+    if individual:
+        for model in comparison.columns:
+            data = comparison[model].dropna().sort_values()
+
+            fig, ax = plt.subplots(
+                figsize=(9, max(4, len(data) * 0.4))
+            )
+
+            ax.barh(
+                data.index,
+                data.values,
+                color=get_winter_colors(len(data))
+            )
+
+            ax.bar_label(
+                ax.containers[0],
+                fmt="%.2f",
+                padding=3,
+                fontsize=8
+            )
+
+            ax.set_title(f"Ocena modelu: {model}")
+            ax.set_xlabel("Ocena jakości")
+            ax.set_ylabel("Kryterium")
+            ax.set_xlim(0, 5)
+
+            finish_plot(fig, show)
 
 def plot_model_differences(differences, show=True):
     """Display a heatmap of differences between model scenarios."""
