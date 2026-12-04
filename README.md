@@ -32,11 +32,11 @@ This is our engineering project :D
 
 ### 'model_manipulation_example':
 
-  This file contains ready example on small quality model that focuses on presenting different model and evaluation scenario manipulation possibilities. In particular it presents ways to:
+This file contains ready example on small quality model that focuses on presenting different model and evaluation scenario manipulation possibilities. In particular it presents ways to:
 
-  -register custom transformation
-  -create custom model from json dictionary
-  -update model node by adding new subelement
-  -create model payload and apply expert weights
-  -design custom evaluation scenario
-  -present results in readable way
+- register custom transformation
+- create custom model from json dictionary
+- update model node by adding new subelement
+- create model payload and apply expert weights
+- design custom evaluation scenario
+- present results in readable way
