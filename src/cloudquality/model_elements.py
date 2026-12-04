@@ -45,9 +45,9 @@ class EvaluationScenario:
 
 # Standard Built-In Scenarios
 DEFAULT_SCENARIOS = [
-    EvaluationScenario("Scenario 1 (Transformed + Simple Avg)", WeightedAverageStrategy(), is_direct=False, use_expert_weights = True),
-    EvaluationScenario("Scenario 2 (Direct Score + Weighted Avg)", WeightedAverageStrategy(), is_direct=True, use_expert_weights = False),
-    EvaluationScenario("Scenario 3 (Transformed + Weighted Avg)", WeightedAverageStrategy(), is_direct=False, use_expert_weights = False),
+    EvaluationScenario("Scenario 1 (Empirical data + Expert weights)", WeightedAverageStrategy(), is_direct=False, use_expert_weights = True),
+    EvaluationScenario("Scenario 2 (Intuitive data + AHP eights)", WeightedAverageStrategy(), is_direct=True, use_expert_weights = False),
+    EvaluationScenario("Scenario 3 (Empirical data + AHP weights)", WeightedAverageStrategy(), is_direct=False, use_expert_weights = False),
 ]
 
 
