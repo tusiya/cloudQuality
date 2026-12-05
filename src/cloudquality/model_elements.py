@@ -544,7 +544,7 @@ STANDARD_MODEL_SCHEMA = {
                     "expert_weights": [1.0],
                     "subelements": [
                         {
-                            "name": "Dostępność Usługi",
+                            "name": "Dostępność usługi",
                             "type": "procedure",
                             "strategy": "dostepnosc_uslugi"
                         }
