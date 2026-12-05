@@ -1,12 +1,3 @@
-<<<<<<< HEAD
-import pandas as pd
-
-FILENAME = "initial_version"
-
-def read_survey():
-    survey = pd.read_csv("resources/"+FILENAME+".csv")
-=======
-
 import pandas as pd
 import re
 import structure as st
@@ -342,5 +333,4 @@ def intuition(survey, options, selections=None):
     export_user_surveys(survey)
     export_weights(survey)
 
->>>>>>> presentation
     return survey
