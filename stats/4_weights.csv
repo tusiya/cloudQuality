@@ -1,0 +1,40 @@
+﻿parent_name,child_name,weight
+Model jakości,Funkcjonalność,0.204
+Model jakości,Wydajność,0.163
+Model jakości,Satysfakcja,0.189
+Model jakości,Wiarygodność,0.135
+Model jakości,Elastyczność,0.16
+Model jakości,Ochrona,0.149
+Funkcjonalność,Kompletność funkcjonalna,0.589
+Funkcjonalność,Poprawność funkcjonalna,0.411
+Wydajność,Wydajność czasowa,0.476
+Wydajność,Efektywność interakcji,0.524
+Satysfakcja,Łatwość użycia,0.225
+Satysfakcja,Zrozumiałość,0.285
+Satysfakcja,Łatwość opanowania usługi,0.247
+Satysfakcja,Odporność na błędy użytkownika,0.243
+Wiarygodność,Niezawodność,1.0
+Elastyczność,Integracyjność,0.797
+Elastyczność,Konfigurowalność,0.203
+Ochrona,Poufność,1.0
+Kompletność funkcjonalna,Pokrycie funkcjonalne,1.0
+Poprawność funkcjonalna,Poprawność funkcjonalna metryka,1.0
+Wydajność czasowa,Prawidłowy czas reakcji,1.0
+Efektywność interakcji,Liczba kroków,1.0
+Łatwość użycia,Sukces zadania użytkownika,1.0
+Zrozumiałość,Możliwość monitorowania,1.0
+Łatwość opanowania usługi,Samoopis interfejsu użytkownika,0.36
+Łatwość opanowania usługi,Ustawienie wartości domyślnych,0.64
+Odporność na błędy użytkownika,Możliwość anulowania działań,0.638
+Odporność na błędy użytkownika,Ochrona przed błędami użytkownika,0.362
+Niezawodność,Dostępność Usługi,1.0
+Integracyjność,Zgodność formatów danych,1.0
+Konfigurowalność,Funkcjonalna możliwość personalizacji,0.607
+Konfigurowalność,Konfigurowalność interfejsu użytkownika,0.393
+Poufność,Kontrola dostępu,1.0
+Możliwość monitorowania,Heurystyka 1,1.0
+Samoopis interfejsu użytkownika,Heurystyka 2,0.5
+Samoopis interfejsu użytkownika,Heurystyka 4,0.5
+Ustawienie wartości domyślnych,Heurystyka 6,1.0
+Możliwość anulowania działań,Heurystyka 3,1.0
+Ochrona przed błędami użytkownika,Heurystyka 5,1.0

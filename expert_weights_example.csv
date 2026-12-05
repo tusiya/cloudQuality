@@ -1,0 +1,4 @@
+parent_name,child_name,weight
+Model jakości,Niezawodność,0.7
+Niezawodność,Dostępność usługi,0.8
+Niezawodność,Responsywność,0.9
