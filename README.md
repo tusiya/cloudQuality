@@ -34,7 +34,7 @@ This is our engineering project :D
 
 ## Use examples
 
-If you want to use the input files we provided (for MS Teams cloud software), the simplest way is to just utilise the `presentation.ipynb` notebook provided. You can select the user groups there, the output gets saved to a file `aggregation_comparison.csv` and you can see a few interesting plots as well.
+If you want to use the input files we provided (for MS Teams cloud software), the simplest way is to just utilise the `presentation.ipynb` notebook provided in `./src`. You can select the user groups there, the output gets saved to a file `aggregation_comparison.csv` and you can see a few interesting plots as well.
 
 If you want to change the input data, you need to switch the input files, change dictionaries in `structure` and change the implementation of data cleaning in `variants.intuition`. Then, you would be able to use the `presentation` notebook to generate output as well.
 
