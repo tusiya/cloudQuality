@@ -4,37 +4,6 @@
 
 import variants.intuition as vi
 
-# survey = vi.read_survey()
-# survey = vi.data_cleaning(survey)
-
-# # print(survey.shape)
-
-print("----------------------------------------------------\n\n-------------------------------------------------------")
-
-vi.intuition()
-
-# categories = vi.choose_category(survey)
-
-# raw = input("Podaj numery (oddzielone przecinkami) lub Enter, aby pominąć: ")
-# choices = [int(x.strip()) for x in raw.split(",") if x.strip()]
-
-# for category, values in categories.items():
-#     ids = list(values.keys())
-#     for choice in categories["Wiek"]:
-#         print("Chosen ", choice, " in ", category)
-#     # print(category, min(ids), max(ids))
-
-# for i in range(len(categories)):
-#     print(list(categories.keys())[i], "test")
-
-# for category, values in categories.items():
-#     ids = list(values.keys())
-#     print(category, min(ids), max(ids))
-
-# categories["Wiek"][1]  # '18 - 25'
-# categories["Grupa"][4] # 'W ramach spotkań z klientami, pracy zdalnej, itp.'
-
-
 import pandas as pd
 import csv
 
@@ -47,7 +16,6 @@ from model_elements import (
     WeightedAverageStrategy,
     EvaluationScenario,
 )
-
 
 # ============================================================
 # FILES
@@ -75,7 +43,6 @@ survey_df = survey_df.apply(pd.to_numeric, errors="coerce")
 survey_scores = survey_df.mean().to_dict()
 
 ahp_weights = load_weights_from_csv(WEIGHTS_FILE)
-
 
 # ============================================================
 # COMPLETE AHP WEIGHTS

@@ -2,23 +2,15 @@ import pandas as pd
 import re
 import structure as st
 import ahpy as a
-
 from statistics import geometric_mean
 
-
-# ============================================================
-# READ SURVEY
-# ============================================================
-
+# Reading the survey result file
 def read_survey():
     survey = pd.read_csv("resources/" + st.FILENAME + ".csv")
     survey = st.change_survey_colnames(survey)
     return survey
 
-
-# ============================================================
-# DATA CLEANING
-# ============================================================
+# Data cleaning functions:
 
 def normalize_age_group(value):
     match = re.fullmatch(r"\s*(\d+)\s*-\s*(\d+)\s*", str(value))
@@ -36,9 +28,9 @@ def data_cleaning(survey):
 
     survey["Wiek"] = survey["Wiek"].apply(normalize_age_group)
 
-    # These two questions are not part of the metrics model.
-    # W10 deliberately remains in the dataframe but is not used
-    # in any AHP comparison.
+    # These questions are not part of the metrics model;
+    # W10 remains in the dataframe but is not used
+    # in any AHP comparison for compatibility reasons
     survey = survey.drop(columns=[
         "O12 Współistnienie z innymi usługami",
         "W3 Współistnienie z innymi usługami vs Zgodność formatów danych"
@@ -46,10 +38,7 @@ def data_cleaning(survey):
 
     return survey.reset_index(drop=True)
 
-
-# ============================================================
-# OPINION DATA
-# ============================================================
+# Scores transformation:
 
 def rename_opinion_columns(opinions):
     opinions = opinions.rename(columns=st.OPINION_COLUMN_NAMES)
@@ -81,9 +70,7 @@ def convert_opinions_to_numeric(opinions):
     return opinions.replace(answer_mapping).fillna(3).astype(int)
 
 
-# ============================================================
-# CATEGORY FILTERING
-# ============================================================
+# Filtering by user groups
 
 def choose_category(survey):
     print("\n\nDOSTĘPNE KATEGORIE UŻYTKOWNIKÓW:")
@@ -145,10 +132,7 @@ def filter_survey_by_categories(survey, options, selections=None):
 
     return survey.reset_index(drop=True)
 
-
-# ============================================================
-# AHP CALCULATIONS
-# ============================================================
+# AHP weights transformations:
 
 def convert_to_ahp(value):
     value = float(value)
@@ -186,7 +170,7 @@ def aggregate_comparisons(survey, parent, comparison_definitions):
 
         comparisons[(first, second)] = geometric_mean(ratios)
 
-    # Add explicitly neutral comparisons where the questionnaire
+    # Adding explicitly neutral comparisons where the questionnaire
     # does not provide the required pairwise answers.
     for first, second in st.NEUTRAL_COMPARISONS.get(parent, []):
         comparisons[(first, second)] = st.NEUTRAL_COMPARISON_VALUE
@@ -207,14 +191,11 @@ def create_comparison(survey, parent, definitions):
         precision=3
     )
 
-
-# ============================================================
-# WEIGHT RETRIEVAL
-# ============================================================
+# Iteration over all parents to transform the weights:
 
 def get_parent_weights(survey, parent, children):
 
-    # Explicitly assigned weights, e.g. Heurystyka 2 and 4.
+    # Explicitly assigned weights, e.g. Heurystyka 2 and 4
     if parent in st.FIXED_WEIGHTS:
         weights = st.FIXED_WEIGHTS[parent]
 
@@ -226,15 +207,15 @@ def get_parent_weights(survey, parent, children):
 
         return weights
 
-    # A parent with one child does not require pairwise comparison.
+    # A parent with one child does not require pairwise comparison
     if len(children) == 1:
         return {children[0]: 1.0}
 
-    # Root-level comparisons.
+    # Root-level comparisons
     if parent == "Model jakości":
         definitions = st.root_comparisons
 
-    # All other multi-child parents.
+    # All other multi-child parents
     else:
         definitions = st.pairwise_comparisons.get(parent)
 
@@ -260,10 +241,7 @@ def get_parent_weights(survey, parent, children):
 
     return weights
 
-
-# ============================================================
-# EXPORT AHP WEIGHTS
-# ============================================================
+# Exporting weights to a file
 
 def get_output_rows(survey):
     rows = []
@@ -299,9 +277,7 @@ def export_weights(survey):
     print(f"Exported {len(output)} hierarchy relationships.")
 
 
-# ============================================================
-# EXPORT USER SCORES
-# ============================================================
+# Exporting scores
 
 def export_user_surveys(survey):
     opinions = get_opinions(survey)
@@ -310,10 +286,7 @@ def export_user_surveys(survey):
 
     opinions.to_csv("../../user_surveys.csv", index=False)
 
-
-# ============================================================
-# MAIN WORKFLOW
-# ============================================================
+# Full workflow
 
 def prepare_intuition():
     survey = read_survey()

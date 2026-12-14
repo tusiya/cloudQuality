@@ -23,7 +23,6 @@ subsubcriteria = {
     "Konfigurowalność": ["Funkcjonalna możliwość personalizacji", "Konfigurowalność interfejsu użytkownika"],
     "Poufność": ["Kontrola dostępu"]
 }
-=======
 
 from itertools import combinations
 
@@ -98,7 +97,7 @@ subsubcriteria = {
         "Ochrona przed błędami użytkownika"
     ],
     "Niezawodność": [
-        "Dostępność Usługi"
+        "Dostępność usługi"
     ],
     "Integracyjność": [
         "Zgodność formatów danych"
@@ -132,9 +131,7 @@ heuristic_hierarchy = {
 }
 
 
-# ============================================================
 # SPECIAL WEIGHT HANDLING
-# ============================================================
 
 # Heuristics 2 and 4 represent the same analytical criterion.
 # Its weight is therefore divided equally between them.
@@ -159,11 +156,8 @@ NEUTRAL_COMPARISONS = {
 NEUTRAL_COMPARISON_VALUE = 1.0
 
 
-# ============================================================
 # SURVEY COLUMN NAMES
 # W10 remains mapped, but is not used in AHP.
-# ============================================================
-
 def change_survey_colnames(survey):
     cols = list(survey.columns)
 
@@ -233,21 +227,14 @@ def change_survey_colnames(survey):
     return survey.drop(columns=survey.columns[0])
 
 
-# ============================================================
-# RESPONDENT FILTERING
-# ============================================================
+# Data cleaning
 
 data_removing_criteria = [
     ["Wiek", "Mniej niż 18"],
     ["Grupa", "W ogóle nie korzystam"]
 ]
 
-
-# ============================================================
 # PAIRWISE COMPARISONS
-# W10 is deliberately excluded.
-# ============================================================
-
 pairwise_comparisons = {
     "Funkcjonalność": [
         (
@@ -316,12 +303,8 @@ pairwise_comparisons = {
     ]
 }
 
-
-# ============================================================
 # ROOT COMPARISONS
-# Survey labels map to the metrics model names.
-# ============================================================
-
+# Survey labels map to the metrics model names
 ROOT_SURVEY_COLUMNS = {
     ("Funkcjonalność", "Wydajność"):
         "W12 Funkcjonalność vs Wydajność",
@@ -364,11 +347,6 @@ root_comparisons = [
     for first, second in combinations(criteria, 2)
 ]
 
-
-# ============================================================
-# OPINION COLUMN MAPPING
-# ============================================================
-
 OPINION_COLUMN_NAMES = {
     "O1 Pokrycie funkcjonalne": "Pokrycie funkcjonalne",
     "O2 Poprawność funkcjonalna": "Poprawność funkcjonalna metryka",
@@ -380,17 +358,12 @@ OPINION_COLUMN_NAMES = {
     "O8 Ustawienie wartości domyślnych": "Ustawienie wartości domyślnych",
     "O9 Możliwość anulowania działań": "Możliwość anulowania działań",
     "O10 Ochrona przed błędami użytkownika": "Ochrona przed błędami użytkownika",
-    "O11 Dostępność usługi": "Dostępność Usługi",
+    "O11 Dostępność usługi": "Dostępność usługi",
     "O13 Zgodność formatów danych": "Zgodność formatów danych",
     "O14 Funkcjonalna możliwość personalizacji": "Funkcjonalna możliwość personalizacji",
     "O15 Konfigurowalność interfejsu użytkownika": "Konfigurowalność interfejsu użytkownika",
     "O16 Kontrola dostępu": "Kontrola dostępu"
 }
-
-
-# ============================================================
-# OUTPUT HIERARCHY
-# ============================================================
 
 OUTPUT_HIERARCHY = {
     "Model jakości": criteria,
@@ -398,11 +371,6 @@ OUTPUT_HIERARCHY = {
     **subsubcriteria,
     **heuristic_hierarchy
 }
-
-
-# ============================================================
-# HEURISTIC COLUMN MAPPING
-# ============================================================
 
 HEURISTIC_COLUMN_NAMES = {
     "Heurystyka 1": "Możliwość monitorowania",
@@ -412,11 +380,6 @@ HEURISTIC_COLUMN_NAMES = {
     "Heurystyka 5": "Ochrona przed błędami użytkownika",
     "Heurystyka 6": "Ustawienie wartości domyślnych"
 }
-
-
-# ============================================================
-# FINAL MODEL COLUMN ORDER
-# ============================================================
 
 MODEL_COLUMN_ORDER = [
     "Pokrycie funkcjonalne",
@@ -430,13 +393,12 @@ MODEL_COLUMN_ORDER = [
     "Heurystyka 4",
     "Heurystyka 5",
     "Heurystyka 6",
-    "Dostępność Usługi",
+    "Dostępność usługi",
     "Zgodność formatów danych",
     "Funkcjonalna możliwość personalizacji",
     "Konfigurowalność interfejsu użytkownika",
     "Kontrola dostępu"
 ]
-
 
 def rename_opinion_columns(survey):
     opinions = survey[list(OPINION_COLUMN_NAMES.keys())].rename(
@@ -447,4 +409,3 @@ def rename_opinion_columns(survey):
         opinions[heuristic] = opinions[survey_name]
 
     return opinions[MODEL_COLUMN_ORDER]
->>>>>>> presentation

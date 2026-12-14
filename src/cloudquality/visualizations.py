@@ -1,13 +1,9 @@
 import re
-
 import pandas as pd
 import matplotlib.pyplot as plt
 from matplotlib.colors import LinearSegmentedColormap
 
-
-# ==================================================
-# HELPERS
-# ==================================================
+# Helper functions
 
 def finish_plot(fig, show=True):
     """Display a figure and close it afterwards."""
@@ -58,9 +54,7 @@ def get_demographic_columns(survey):
     ]
 
 
-# ==================================================
-# SURVEY VISUALIZATIONS
-# ==================================================
+# Chosen groups demographics
 
 def plot_demographics(survey, show=True):
     """Display demographic distributions in two wide columns."""
@@ -270,7 +264,6 @@ def plot_ahp_weights(weights, show=True):
 def generate_demographic_visualizations(survey, show=True):
     """Display demographics of the selected respondents."""
 
-    print("\nGenerowanie wizualizacji demograficznych...")
     print(f"Liczba wybranych respondentów: {len(survey)}")
 
     for column in get_demographic_columns(survey):
@@ -282,9 +275,7 @@ def generate_demographic_visualizations(survey, show=True):
     plot_demographics(survey, show)
 
 
-# ==================================================
-# MODEL COMPARISON VISUALIZATIONS
-# ==================================================
+# Models' outcomes
 
 def calculate_model_differences(comparison):
     """
@@ -305,46 +296,6 @@ def calculate_model_differences(comparison):
             )
 
     return pd.DataFrame(differences, index=comparison.index)
-
-
-# def plot_model_comparison(comparison, show=True):
-#     """Display comparison of model evaluation scenarios."""
-
-#     comparison = comparison.rename(columns={
-#         "System metrics + equal weights": "Analityczny",
-#         "User surveys + AHP weights": "Intuicyjny",
-#         "System metrics + AHP weights": "Łączony",
-#     })
-
-#     fig, ax = plt.subplots(figsize=(11, 5))
-
-#     comparison = comparison.rename(index={
-#         "Model jakości": "Łączna ocena jakości"
-#     })
-
-#     comparison.plot(
-#         kind="bar",
-#         ax=ax,
-#         width=0.8,
-#         color=get_winter_colors(len(comparison.columns))
-#     )
-
-#     # Wartości nad słupkami
-#     for container in ax.containers:
-#         ax.bar_label(
-#             container,
-#             fmt="%.2f",
-#             padding=3,
-#             fontsize=8
-#         )
-
-#     ax.set_title("Porównanie scenariuszy oceny modelu")
-#     ax.set_xlabel("Kryterium")
-#     ax.set_ylabel("Ocena jakości")
-#     ax.tick_params(axis="x", rotation=30)
-#     ax.legend(title="Model", fontsize=8)
-
-#     finish_plot(fig, show)
 
 def plot_model_comparison(comparison, show=True, individual=True):
 
@@ -452,10 +403,4 @@ def generate_model_comparison_visualizations(comparison, show=True):
     - columns = model scenarios
     """
 
-    # differences = calculate_model_differences(comparison)
-
     plot_model_comparison(comparison, show)
-
-    # plot_model_differences(differences, show)
-
-    # return differences
